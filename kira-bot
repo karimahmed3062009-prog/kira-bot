@@ -1,0 +1,52 @@
+// index.js
+const { default: makeWASocket, useMultiFileAuthState } = require('@whiskeysockets/baileys')
+
+async function startBot() {
+  const { state, saveCreds } = await useMultiFileAuthState('auth')
+  const sock = makeWASocket({ auth: state })
+
+  sock.ev.on('creds.update', saveCreds)
+
+  sock.ev.on('messages.upsert', async (m) => {
+    const msg = m.messages[0]
+    if (!msg.message || msg.key.fromMe) return
+
+    const text = msg.message.conversation || msg.message.extendedTextMessage?.text
+    const jid = msg.key.remoteJid
+
+    // أمر .تنصيب
+    if (text === ".تنصيب") {
+      await sock.sendMessage(jid, {
+        text: "🔗 كود الربط بتاعك هو: KIRA-1234"
+      })
+    }
+
+    // أمر .أوامر
+    if (text === ".أوامر") {
+      await sock.sendMessage(jid, {
+        image: { url: "https://example.com/your-image.jpg" }, // حط لينك صورتك هنا
+        caption: "👋 أهلا بيك في بوت كيرا\n✨ البوت بيقدملك مجموعة أوامر وخدمات مميزة.\nاكتب (المطور) للتواصل أو (📜 عرض القائمة) تشوف كل الإمكانيات."
+      })
+    }
+
+    // أمر المطور
+    if (text === "المطور") {
+      await sock.sendMessage(jid, {
+        text: "📞 للتواصل مع مطور بوت كيرا:\n01019803827",
+        buttons: [
+          { buttonId: "SHOW_MENU", buttonText: { displayText: "📜 عرض القائمة" }, type: 1 }
+        ],
+        headerType: 1
+      })
+    }
+
+    // القائمة بعد الضغط على الزرار
+    if (text === "SHOW_MENU") {
+      await sock.sendMessage(jid, {
+        text: "📜 قائمة أوامر بوت كيرا:\n\n1- .تنصيب → يديك كود الربط\n2- .أوامر → يوريك صورة + وصف ترحيبي\n3- المطور → يديك الرقم وزرار للقائمة"
+      })
+    }
+  })
+}
+
+startBot()
